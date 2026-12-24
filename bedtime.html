@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Goodnight, sunshine</title>
-<meta name="claude:search" content="A bedtime routine game for young children. A 3D cartoon girl with big dark curls takes a bubble bath, picks a nightgown, brushes her hair and chooses braids, brushes her teeth, tidies her toys, plays a silly no-no game where Mom says no, hears a bedtime story, tucks in Buddy the dog and turns out the light. Large picture buttons and spoken instructions, with a gentle no from Mom for silly choices and a goodnight at the end. Also known as a going-to-bed game or night routine game.">
+<meta name="claude:search" content="A bedtime routine game for young children. A 3D cartoon girl with big dark curls takes a bubble bath, picks a nightgown or pajamas, brushes her hair and chooses braids, brushes her teeth, tidies her toys, plays a silly no-no game where Mom says no, hears a bedtime story, tucks in Buddy the dog and turns out the light. Large picture buttons and spoken instructions, with a gentle no from Mom for silly choices and a goodnight at the end. Also known as a going-to-bed game or night routine game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
 <style>
@@ -87,13 +87,13 @@ const bow=(c,d)=>P('M0 0C-8-12-20-12-18 0C-20 12-8 12 0 0Z',c)+P('M0 0C8-12 20-1
 /* ---------- the girl: 3D-rendered layers from art/girl.py, stacked ---------- */
 const HA=['Big curls','Two braids','Side braid','Bead braids','Braid crown'],
 FL=['Green flowers','Big bow','Flower crown','Butterflies','Heart springs','Star tiara'];
-const NG=['Moon and stars','Hearts','Butterflies','Flowers','Clouds'],SL=[['Bunnies',5],['Kitties',6],['Hearts',7],['Swim fins',0,'Those are for the pool!',P('M176 436H190L196 466H164Z M210 436H224L236 466H204Z','#1b9aaa')+L('M180 444L174 462M186 444V462M214 444V462M220 444L226 462','#8fe0e8',2.5)]],
-YUCK=[['Pants pajamas','pj','No pants! I want a nightgown!'],['Sweater','sw0','No sweater! It is itchy!']];
+const NG=['Moon and stars','Hearts','Butterflies','Flowers','Clouds','Pants pajamas','Sweater & pants'],SL=[['Bunnies',5],['Kitties',6],['Hearts',7],['Swim fins',0,'Those are for the pool!',P('M176 436H190L196 466H164Z M210 436H224L236 466H204Z','#1b9aaa')+L('M180 444L174 462M186 444V462M214 444V462M220 444L226 462','#8fe0e8',2.5)]],
+WEAR=['ng0','ng1','ng2','ng3','ng4','pj','sw0'],pants=g=>g>4,JOY={5:'Yay! I love my pants pajamas!',6:'Yay! So cozy! I love my pants!'};
 const im=(n,c='')=>`<image href="img/${n}.webp" x="16" y="-22" width="370" height="528" decoding="sync" class="${c}"/>`;
 const flair=(i,h)=>im(`flair${i}-${h>0&&h<4?'slick':'curls'}`);
-{const all=['face-smile','face-sleep','face-pout','hair0','body1','bodyng5','bodypj','bodysw0','closeng4','buddy','buddy-happy-a','buddy-happy-b','buddy-lie','buddy-liesleep','shoe5','shoe6','shoe7'];for(let i=0;i<5;i++)all.push('bodyng'+i,'closeng'+i,'hair'+i,'close'+i);for(let i=0;i<6;i++)all.push('flair'+i+'-curls','flair'+i+'-slick');
+{const all=['face-smile','face-sleep','hair0','body1','bodyng5','bodypj','bodysw0','bodypj-c','bodysw0-c','closepj','closesw0','closeng4','buddy','buddy-happy-a','buddy-happy-b','buddy-lie','buddy-liesleep','shoe5','shoe6','shoe7'];for(let i=0;i<5;i++)all.push('bodyng'+i,'closeng'+i,'hair'+i,'close'+i);for(let i=0;i<6;i++)all.push('flair'+i+'-curls','flair'+i+'-slick');
  window.keep=[...new Set(all)].map(n=>{const g=new Image;g.src=`img/${n}.webp`;return g})}
-function girl(o={}){const S=st;return(o.shadow===0?'':E(200,463,74,10,'url(#dark)'))+`<g class="breathe">`+im('body'+(o.wear??(S.gown==null?'ng5':'ng'+S.gown)))+im('shoe'+(o.shoe??S.slip??5))
+function girl(o={}){const S=st;return(o.shadow===0?'':E(200,463,74,10,'url(#dark)'))+`<g class="breathe">`+im('body'+(o.wear??(S.gown==null?'ng5':WEAR[S.gown]))+(o.pose||''))+im('shoe'+(o.shoe??S.slip??5))
  +im('face-'+(o.sleep?'sleep':o.m||'smile'))+(o.sleep||o.m?'':im('face-sleep','wink'))+im('hair'+(o.hair??S.hair))+(o.bow===null||(o.bow??S.bow)==null||o.sleep?'':flair(o.bow??S.bow,o.hair??S.hair))+'</g>'}
 const pup=(x,y,w,n)=>`<image href="img/${n}.webp" x="${x}" y="${y}" width="${w}" height="${w}" decoding="sync"/>`;
 $('defs').innerHTML=[['fold',[[0,'#000',.2],[.1,'#fff',.22],[.2,'#000',.13],[.32,'#fff',.25],[.43,'#000',.1],[.55,'#fff',.16],[.66,'#000',.17],[.78,'#fff',.1],[.88,'#000',.2],[1,'#000',.34]],''],['side',[[0,'#fff',.22],[.35,'#fff',0],[.7,'#000',.1],[1,'#000',.3]],'']].map(([i,q])=>`<linearGradient id="${i}">${q.map(z=>`<stop offset="${z[0]}" stop-color="${z[1]}" stop-opacity="${z[2]}"/>`).join('')}</linearGradient>`).join('')
@@ -181,7 +181,7 @@ const NONO=[
 ['Paint Buddy',"Don't paint Buddy!",R(-20,-10,40,36,'#dfe5f0',4)+E(0,-10,20,7,'#ff5cab')+L('M-20-8Q0-42 20-8','#8d93ab',3)+P('M-14-8V8Q-9 14-5 7V-6Z','#ff5cab'),()=>duo({})+`<g opacity=".88">${[[256,338,10,'#5cc6e8'],[300,300,9,'#ff5cab'],[276,410,13,'#ffc93c'],[312,430,12,'#5cc6e8'],[258,440,10,'#ff5cab'],[318,392,9,'#a97be0'],[284,376,8,'#7fd0b4'],[340,440,9,'#ffc93c'],[288,458,8,'#a97be0']].map(p=>C(p[0],p[1],p[2],p[3])).join('')}</g>`+at(200,300,1.1,`<g transform="rotate(50)">${R(-4,-6,8,48,'#c98a4b',3)+R(-7,-14,14,12,'#8d93ab',2)+P('M-7-14Q-10-30 0-38Q10-30 7-14Z','#ff5cab')}</g>`)+E(214,476,34,8,'#ff5cab')],
 ['Unroll the paper',"Don't unroll the toilet paper!",roll,()=>duo({})+paper('M60 250Q116 280 172 246')+paper('M62 330Q120 366 176 326')+paper('M250 388Q296 414 338 384')+paper('M246 424Q300 456 346 420')+paper('M176 326Q230 300 250 388')+paper('M-300 484Q-100 460 40 482T220 480T420 474T700 484')+at(360,440,1.5,roll)],
 ['Too many bubbles',"Don't fill the room with bubbles!",[[-12,8,15],[10,4,17],[-2,-14,13],[18,-16,7]].map(p=>C(p[0],p[1],p[2],'#d7f1ff','stroke="#8cc9ea" stroke-width="2"')).join(''),()=>duo({})+[...Array(4)].map((_,k)=>rep(-1500,1900,58,x=>C(x+k*21,404+k*34+(x/58|0)%3*7,40,(x/58|0)%2?'#e3f5ff':'#ffffff'))).join('')+[[40,140],[190,120],[340,180],[366,250],[210,220],[290,110],[-80,200],[480,160]].map((p,i)=>`<g class="b bob" style="animation-delay:${-i*.5}s">${C(p[0],p[1],12+i%3*7,'#e3f5ffaa','stroke="#fff" stroke-width="3"')+C(p[0]-5,p[1]-6,3.5,'#fff')}</g>`).join('')],
-['Mom\'s lipstick',"Don't use Mom's lipstick!",lips,()=>close('closeng'+(st.gown??0))+`<g opacity=".85">${C(116,254,19,'#f0305f')+C(286,254,19,'#f0305f')+L('M172 288Q160 306 178 318M226 286Q244 300 230 316M176 318Q200 332 228 316','#e0214f',8)+at(200,118,2,heart('#e0214f'))+L('M146 250l-22-14','#e0214f',5)}</g>`+at(330,390,2.4,lips,20)]];
+['Mom\'s lipstick',"Don't use Mom's lipstick!",lips,()=>close('close'+WEAR[st.gown??0])+`<g opacity=".85">${C(116,254,19,'#f0305f')+C(286,254,19,'#f0305f')+L('M172 288Q160 306 178 318M226 286Q244 300 230 316M176 318Q200 332 228 316','#e0214f',8)+at(200,118,2,heart('#e0214f'))+L('M146 250l-22-14','#e0214f',5)}</g>`+at(330,390,2.4,lips,20)]];
 /* ---------- game ---------- */
 const ORDER=[0,1,2,3,4,8,5,6,7];
 const names=['Bubble bath','Pajamas','Brush hair','Brush teeth','Tidy up','Story','Tuck in Buddy','Lights out','No-no game'];
@@ -191,7 +191,7 @@ const fresh=()=>({name:'',step:0,begun:0,soap:null,dirt:null,bathed:0,gown:null,
 const load=()=>{try{return JSON.parse(localStorage.getItem('bedtime1'))}catch{}};
 const KEYS={no:['bedtime1-no','morning1-mom'],night:['bedtime1-night']};
 const momClip=k=>{try{for(const q of KEYS[k]){const c=localStorage.getItem(q);if(c)return c}}catch{}};
-let momAudio,yuck=null,yuckT,lullT,petDist=0,st=fresh(),ac,brush={x:330,y:330},last='';
+let momAudio,joy=0,joyT,lullT,petDist=0,st=fresh(),ac,brush={x:330,y:330},last='';
 const save=()=>{try{localStorage.setItem('bedtime1',JSON.stringify(st))}catch{}};
 const nm=()=>(st.name.trim()||'sunshine').replace(/[<>&"]/g,'');
 function tone(...f){if(st.mute)return;try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume();f.forEach((q,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.24)})}catch{}}
@@ -202,7 +202,7 @@ function momSays(kind,t,why,cls){const b=$('say');b.textContent=`Mom: ${t} ${why
 const mom=why=>{tone(300,220);momSays('no',`No, ${nm()}, no!`,why,'mom')};
 function addMom(f,kind){if(!f)return;if(f.size>3e6)return say('That recording is too long. Try a few seconds.');
  const rd=new FileReader();rd.onload=()=>{const a=new Audio(rd.result);a.onerror=()=>say('That file would not play. Try another recording.');a.oncanplaythrough=()=>{a.oncanplaythrough=null;try{localStorage.setItem(KEYS[kind][0],rd.result)}catch{return say('That recording could not be saved here.')}draw(1);say("Mom's voice is ready!");momAudio=a;a.play().catch(()=>{})};a.load()};rd.readAsDataURL(f)}
-function say(t,quiet,talk){$('say').className='';$('say').textContent=t;talk??=t;if(quiet||st.mute||talk==last)return;last=talk;try{speechSynthesis.cancel()}catch{}momAudio?.pause();speak(talk,talk==t?.9:.82,yuck!=null?1.7:1.1)}
+function say(t,quiet,talk){$('say').className='';$('say').textContent=t;talk??=t;if(quiet||st.mute||talk==last)return;last=talk;try{speechSynthesis.cancel()}catch{}momAudio?.pause();speak(talk,talk==t?.9:.82,joy?1.7:1.1)}
 const finish=i=>{if(!st.done.includes(i)){st.done.push(i);tone(523,659,784,1047)}};
 function sparkle(x,y){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=[[-50,-30],[45,-50],[60,30],[-55,45],[0,-75]].map((p,i)=>at(x+p[0],y+p[1],1.3,`<g class="b spark">${i%2?heart('#ff3d6e'):star('#fff')}</g>`)).join('');$('art').append(g);setTimeout(()=>g.remove(),850)}
 const pick=(id,n,art,vb='-34 -34 68 68',on,cls='')=>`<button id="${id}" class="${cls}" ${on==null?'':`aria-pressed="${!!on}"`}><svg viewBox="${vb}" aria-hidden="true">${art}</svg>${n}</button>`;
@@ -227,10 +227,10 @@ const view=[
  const c=clean('dirt');return{art:close('closeng4')+(st.bathed?'':marks('dirt'))+suds()+wide(440,900,'#fff')+wide(436,16,'#dbe8f4')+at(322,398,1.5,`<g class="b bob">${duck}</g>`)+(st.bathed?shine([[92,110],[310,120],[200,70]]):st.soap!=null?`<g id="brush">${c?'':sponge}</g>`:''),
  tray:st.soap==null?`<div class="picks">${SOAP.map((f,i)=>pick('p'+i,f[0],bottle(i))).join('')}</div>`:!c?go('scrub','Scrub, scrub!'):st.bathed?go('next','Pajama time'):go('rinse','Rinse off'),
  say:st.soap==null?'Pick your bubbles!':!c?'Rub the sponge on the paint!':st.bathed?'Squeaky clean!':'All the paint is gone! Now rinse.'}},
-()=>{const T=[['Nightgown',NG.map((n,i)=>pick('o'+i,n,im('bodyng'+i),'108 168 184 246',st.gown==i)).concat(YUCK.map((y,i)=>pick('y'+i,y[0],im('body'+y[1]),'100 160 200 310')))],['Slippers',SL.map((n,i)=>pick('o'+i,n[0],n[3]||im('shoe'+n[1]),'148 392 104 80',st.slip==n[1]))]];
- return{art:girl(yuck==null?{}:{wear:YUCK[yuck][1],m:'pout'}),tray:`<div class="tabs">${T.map((t,i)=>`<button id="t${i}" aria-pressed="${st.tab==i}">${t[0]}</button>`).join('')}</div><div class="picks">${T[st.tab][1].join('')}</div>`+(st.gown==null||yuck!=null?'':go('next','Brush my hair')),
- say:yuck!=null?YUCK[yuck][2]:st.gown==null?'Pick a cozy nightgown!':st.tab?'Which slippers tonight?':'So cozy!'}},
-()=>{const c=clean('knots');if(!st.brushed)return{art:close('closeng'+(st.gown??0))+marks('knots')+(st.tool==null?'':`<g id="brush">${at(0,0,1.5,TOOL[st.tool][1])}</g>`),
+()=>{const T=[['Pajamas',[0,5,1,2,6,3,4].map(i=>pick('o'+i,NG[i],im('body'+WEAR[i]),pants(i)?'100 160 200 310':'108 168 184 246',st.gown==i))],['Slippers',SL.map((n,i)=>pick('o'+i,n[0],n[3]||im('shoe'+n[1]),'148 392 104 80',st.slip==n[1]))]];
+ return{art:joy?`<g class="hop">${girl({pose:'-c',shadow:0})}</g>`:girl(),tray:`<div class="tabs">${T.map((t,i)=>`<button id="t${i}" aria-pressed="${st.tab==i}">${t[0]}</button>`).join('')}</div><div class="picks">${T[st.tab][1].join('')}</div>`+(st.gown==null?'':go('next','Brush my hair')),
+ say:joy?JOY[st.gown]:st.gown==null?'Pick some cozy pajamas!':st.tab?'Which slippers tonight?':'So cozy!'}},
+()=>{const c=clean('knots');if(!st.brushed)return{art:close('close'+WEAR[st.gown??0])+marks('knots')+(st.tool==null?'':`<g id="brush">${at(0,0,1.5,TOOL[st.tool][1])}</g>`),
  tray:st.tool==null?`<div class="picks">${TOOL.map((f,i)=>pick('u'+i,f[0],f[1],'-38 -38 84 84')).join('')}</div>`:go('scrub','Brush, brush!'),say:st.tool==null?'What do we brush hair with?':'Gently brush out the tangles!'};
  const T=[['Braids',HA.map((n,i)=>pick('o'+i,n,im('face-smile')+im('hair'+i),'75 0 250 275',st.hair==i))],['Bows',FL.map((n,i)=>pick('o'+i,n,flair(i,0),'112 -20 176 130',st.bow==i))]];
  return{art:girl()+shine([[110,60],[292,60]]),tray:`<div class="tabs">${T.map((t,i)=>`<button id="t${i}" aria-pressed="${st.htab==i}">${t[0]}</button>`).join('')}</div><div class="picks">${T[st.htab][1].join('')}</div><div class="row">${go('rebrush','Brush again','alt')+go('next','Brush my teeth')}</div>`,say:st.htab?'Pick something for her hair!':'So soft! Pick her bedtime braids!'}},
@@ -282,11 +282,11 @@ function pet(n){if(!petting())return;petDist+=n;if(petDist<260)return;petDist=0;
 const TW='CCGGAAG-FFEEDDC-GGFFEED-GGFFEED-CCGGAAG-FFEEDDC-',HZ={C:523,D:587,E:659,F:698,G:784,A:880};
 function lullaby(){const on=st.step==7&&st.dark;if(on&&lullT)return;clearInterval(lullT);lullT=0;if(!on)return;let i=-4;lullT=setInterval(()=>{if(document.hidden)return;if(i>=TW.length*2){clearInterval(lullT);return}const f=HZ[TW[i<0?-1:i%TW.length]];i++;if(!f||st.mute||!ac)return;
  try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.35)}catch{}},620)}
-function no(i){clearTimeout(yuckT);yuck=i;tone(330,262);draw();yuckT=setTimeout(()=>{if(yuck!=null){yuck=null;if(st.step==1)draw(1)}},3200)}
-const NEED=[['bathed','Take your bath first!'],['gown','Put on your nightgown first!'],['brushed','Brush your hair first!'],['rinsed','Brush your teeth first!'],['tidy','Tidy up your toys first!'],['read','Read a story first!'],['asleep','Tuck in Buddy first!']];
+function cheer(){clearTimeout(joyT);joy=1;joyT=setTimeout(()=>{joy=0;if(st.step==1)draw(1)},2800)}
+const NEED=[['bathed','Take your bath first!'],['gown','Put on your pajamas first!'],['brushed','Brush your hair first!'],['rinsed','Brush your teeth first!'],['tidy','Tidy up your toys first!'],['read','Read a story first!'],['asleep','Tuck in Buddy first!']];
 const lacks=i=>{const v=st[NEED[i][0]];return i==1?v==null:i==4?v.length<6:!v};
 function act(id){const k=id[0],n=+id.slice(1),num=id.length==2&&!isNaN(n);
- if(k!='y'&&yuck!=null){yuck=null;clearTimeout(yuckT)}
+ joy=0;clearTimeout(joyT);
  if(id=='pet')return pet(260);
  if(id=='begin'){st.begun=1;tone(523,659);return draw()}
  if(id=='snd'){st.mute=st.mute?0:1;if(st.mute)try{speechSynthesis.cancel();momAudio?.pause()}catch{}return draw(1)}
@@ -306,9 +306,8 @@ function act(id){const k=id[0],n=+id.slice(1),num=id.length==2&&!isNaN(n);
  if(k=='p'){if(SOAP[n][3])return mom(SOAP[n][3]);st.soap=n;st.dirt=newSpots(0);tone(520,620);return draw()}
  if(k=='u'){if(TOOL[n][2])return mom(TOOL[n][2]);st.tool=n;st.knots=newSpots(2);tone(520,620);return draw()}
  if(k=='f'){if(n==3)return mom('No candy at bedtime!');st.paste=n;st.spots=newSpots(3);tone(520,620);return draw()}
- if(k=='y')return no(n);
  if(k=='t'){st[st.step==1?'tab':'htab']=n;tone(520);return draw()}
- if(k=='o'){if(st.step==1){if(st.tab){if(SL[n][2])return mom(SL[n][2]);st.slip=SL[n][1]}else st.gown=n}else if(st.htab)st.bow=st.bow===n?null:n;else st.hair=n;tone(587,784);draw();sparkle(200,st.step==1?(st.tab?430:270):90);return}
+ if(k=='o'){if(st.step==1){if(st.tab){if(SL[n][2])return mom(SL[n][2]);st.slip=SL[n][1]}else{st.gown=n;if(pants(n))cheer()}}else if(st.htab)st.bow=st.bow===n?null:n;else st.hair=n;tone(587,784);draw();sparkle(200,st.step==1?(st.tab?430:270):90);return}
  if(k=='k'){if(TOYS[n][2])return mom(TOYS[n][2]);if(st.tidy.includes(n))return;st.tidy.push(n);tone(587,784);if(st.tidy.length>5)finish(4);draw();sparkle(306,350);return}
  if(k=='b'){if(!BOOKS[n][3])return mom('No tablets at bedtime!');st.book=n;st.page=0;tone(520,620);return draw()}
  if(k=='c'){st.blanket=n;tone(587,698);draw();sparkle(255,350);return}

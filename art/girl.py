@@ -1,7 +1,7 @@
 """Models and renders the game's character in Blender (bpy).
 usage: python girl.py OUT.png [full|face] [height_px] [samples] [--hair=curls|two|side|beads|crown]
   --layer=body|face|hair|shoe|flair|extra|close renders one transparent game layer
-  --dress=0..7|pj --expr=smile|sleep|chew|teeth --shoe=0..5 --flair=0..5 --extra=0..3 --fit=curls|slick"""
+  --dress=0..7|pj|sw0|sw1 --expr=smile|sleep|chew|teeth|pout --pose=rest|a|c --shoe=0..5 --flair=0..5 --extra=0..3 --fit=curls|slick"""
 import bpy, sys, math, numpy as np
 from mathutils import Vector
 from skimage.measure import marching_cubes
@@ -137,19 +137,26 @@ def teeth(p):
 if OPEN: mesh('teeth',teeth,(-.36,-1.0,-.85),(.36,-.5,-.36),.006,tooth).location=H
 
 # ---------- body ----------
-def body(p):
-    q=mir(p); d=cap(p,(0,.1,5.7),(0,.08,4.95),.17,.22)
-    d=smin(d,ell(p,(0,.08,4.45),(.5,.36,.8)),.25); d=smin(d,cap(q,(.3,.08,4.98),(.66,.08,4.84),.14,.16),.16)
-    d=smin(d,cap(q,(.72,.08,4.82),(1.2,.1,3.98),.155,.13),.1); d=smin(d,cap(q,(1.2,.1,3.98),(1.52,-.12,3.3),.13,.095),.07)
+POSE=opt('pose','rest'); RAISE={'rest':(0,0),'a':(104,38),'c':(98,98)}[POSE]   # degrees each arm is lifted (viewer's right, left)
+def unpose(p):   # bring a lifted arm back to its resting place, mirrored to one side
+    q=mir(p); a=np.radians(np.where(p[...,0]>0,*RAISE)); x,z=q[...,0]-.68,q[...,2]-4.8
+    q[...,0]=.68+x*np.cos(a)+z*np.sin(a); q[...,2]=4.8-x*np.sin(a)+z*np.cos(a); return q
+def arms(q):
+    d=cap(q,(.72,.08,4.82),(1.2,.1,3.98),.155,.13); d=smin(d,cap(q,(1.2,.1,3.98),(1.52,-.12,3.3),.13,.095),.07)
     d=smin(d,ell(q,(1.6,-.16,3.08),(.09,.15,.17)),.07)
     for y,l in ((-.25,.25),(-.175,.3),(-.1,.29),(-.03,.23)): d=smin(d,cap(q,(1.63,y-.02,2.98),(1.65,y-.05,2.98-l),.047,.036),.018)
     d=smin(d,cap(q,(1.56,-.27,3.13),(1.5,-.4,2.9),.05,.04),.03)
+    return d
+def body(p):
+    q=mir(p); d=cap(p,(0,.1,5.7),(0,.08,4.95),.17,.22)
+    d=smin(d,ell(p,(0,.08,4.45),(.5,.36,.8)),.25); d=smin(d,cap(q,(.3,.08,4.98),(.66,.08,4.84),.14,.16),.16)
+    d=smin(d,arms(unpose(p)),.08)
     d=smin(d,cap(q,(.33,.08,3.2),(.35,.05,1.72),.22,.165),.1); d=smin(d,ell(q,(.35,-.04,1.72),(.145,.14,.17)),.1)
     return smin(d,smin(cap(q,(.35,.05,1.72),(.36,.12,1.1),.145,.155),cap(q,(.36,.12,1.1),(.36,.1,.3),.155,.11),.06),.1)
 def bodycol(V):
     q=mir(V); c=np.tile(SKIN,(len(V),1)); w=.35*np.exp(-((q[:,0]-.35)**2+(q[:,2]-1.72)**2)/.03)*(V[:,1]<0)+.25*np.clip((2.75-q[:,2])/.15,0,1)*(q[:,0]>.95)
     return c*(1-w[:,None])+lin('#c8705a')*w[:,None]
-mesh('body',body,(-1.85,-.6,.1),(1.85,.7,5.8),.022,skin,bodycol)
+mesh('body',body,(-1.85,-.6,.1) if POSE=='rest' else (-2.5,-.6,.1),(1.85,.7,5.8) if POSE=='rest' else (2.5,.7,6.6),.022,skin,bodycol)
 # socks, shoes
 sock=mat('sock','#fbf7f6',.9,Sheen_Weight=.4)
 mesh('sock',lambda p:np.maximum(cap(mir(p),(.36,.12,1.1),(.36,.1,.25),.185,.14)+.006*np.sin(p[...,2]*70),p[...,2]-(.86+.02*np.sin(8*np.arctan2(p[...,1]-.1,mir(p)[...,0]-.36)))),(-.7,-.3,.1),(.7,.5,1),.014,sock)
@@ -180,8 +187,8 @@ if WANT('shoe'):
 gold=mat('gold','#ffc93c',.25,Metallic=.9)
 
 # ---------- dress ----------
-DR=[('#fbd7e3','#e0366f','#fff4f7'),('#ffffff','#e0214f','#ff9dbb'),('#bfe6f7','#7a4fc7','#ffffff'),('#ff9dbb','#2f9e57','#ffffff'),('#fff1ae','#ff7a59','#7fd0ee'),('#e8304a','#2b1a24','#2b1a24'),('#ffd45c','#ffffff','#ffffff'),('#dcc3f5','#8b5fd0','#ffffff'),('#cfb0ea','#8a62ad','#ffffff')]
-DI=8 if DRESS=='pj' else int(DRESS); BASE,TRIM,TULLE=DR[DI]
+DR=[('#fbd7e3','#e0366f','#fff4f7'),('#ffffff','#e0214f','#ff9dbb'),('#bfe6f7','#7a4fc7','#ffffff'),('#ff9dbb','#2f9e57','#ffffff'),('#fff1ae','#ff7a59','#7fd0ee'),('#e8304a','#2b1a24','#2b1a24'),('#ffd45c','#ffffff','#ffffff'),('#dcc3f5','#8b5fd0','#ffffff'),('#cfb0ea','#8a62ad','#ffffff'),('#4f86c6','#2f5d96','#3f5f8f'),('#e58a3c','#b5601f','#6f8f4f')]
+SW=DRESS[:2]=='sw'; DI=8 if DRESS=='pj' else 9+int(DRESS[2]) if SW else int(DRESS); BASE,TRIM,TULLE=DR[DI]
 def fabric():
     S=1024; im=Image.new('RGB',(S,S),BASE); d=ImageDraw.Draw(im)
     def poly2(P,c,x,y):
@@ -200,6 +207,8 @@ def fabric():
         poly2([(r*.85*math.sin(t)*(1 if t<9 else 1)*(1-.28*(1-math.cos(t))/2) ,-r*.95*math.cos(t)) for t in np.linspace(0,6.283,40)],'#d81f3a',x,y); st(x,y-r*.85,r*.6,'#2f9e57')
         for a,b in ((-.35,-.1),(.35,-.1),(0,.25),(-.22,.55),(.22,.55),(0,-.3)): el(x+a*r,y+b*r,r*.06,r*.09,'#ffe08a')
     def bw(x,y,r,c,e): poly2([(0,0),(-r,-r*.55),(-r,r*.55)],c,x,y); poly2([(0,0),(r,-r*.55),(r,r*.55)],c,x,y); el(x,y,r*.22,r*.26,e)
+    if SW:
+        for k in range(4): d.rectangle([0,k*256,S,k*256+96],fill='#f6efe2'); d.rectangle([0,k*256+150,S,k*256+176],fill=TRIM)
     for i in range(4):
         for j in range(4):
             x,y=(128+i*256+(128 if j%2 else 0))%S,128+j*256; x2,y2,k=(x+128)%S,y+20,(i+j//2)%2
@@ -225,7 +234,7 @@ def lathe(name,prof,mt,folds,amp,n=720,phase=0,thick=.018,rep=(9,3)):
         for j in range(n):
             a=(j+1)%n; F.append([i*n+j,(i+1)*n+j,(i+1)*n+a,i*n+a]); u0,u1=j/n*rep[0],(j+1)/n*rep[0]; v0,v1=-t[i]*rep[1],-t[i+1]*rep[1]; U+=[(u0,v0),(u0,v1),(u1,v1),(u1,v0)]
     o=poly(name,V,F,mt,uv=U); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=thick; return o
-DRESSED=DRESS!='pj'
+DRESSED=DRESS!='pj' and not SW
 if DRESSED:
     lathe('bodice',[(5.02,.44,.36,0),(4.9,.64,.44,0),(4.5,.66,.48,.1),(4.1,.58,.44,.12),(3.86,.54,.42,.1)],cloth,14,.05,rep=(4,1.1),thick=.03)
     lathe('skirt',[(3.9,.54,.42,.2),(3.68,.80,.66,.6),(3.1,1.13,.98,1),(2.4,1.36,1.22,1.2),(2.08,1.44,1.30,1.3)],cloth,13,.05,rep=(6,1.7))
@@ -233,14 +242,23 @@ if DRESSED:
     lathe('tulle',[(3.2,1.0,.86,1),(2.2,1.36,1.22,1.2),(1.84,1.42,1.28,1.8)],white,31,.035,phase=1)
     lathe('sash',[(4.0,.58,.45,.1),(3.9,.585,.46,.1),(3.78,.62,.49,.1)],trim,9,.03,thick=.03)
 def sleeve(p):
-    q=mir(p)-np.array([.8,.08,4.72]); a=.42; u=q[...,0]*math.cos(a)-q[...,2]*math.sin(a); v=q[...,0]*math.sin(a)+q[...,2]*math.cos(a)
+    q=unpose(p)-np.array([.8,.08,4.72]); a=.42; u=q[...,0]*math.cos(a)-q[...,2]*math.sin(a); v=q[...,0]*math.sin(a)+q[...,2]*math.cos(a)
     th=np.arctan2(q[...,1],u); r=np.sqrt(u*u+q[...,1]**2); d=np.sqrt((r/(.31+.012*np.sin(15*th)))**2+(v/.33)**2)-1
     return np.maximum(d*.3,-.24-v)
 def pjs(p):
-    q=mir(p); d=body(p)-.075-.012*np.sin(p[...,2]*11+q[...,0]*6); d=np.maximum(d,p[...,2]-5.0-.25*np.clip(np.abs(p[...,0])*1.2-.3,-.2,.1))
-    d=np.maximum(d,np.where(q[...,0]>.95,3.42-p[...,2],.5-p[...,2]))
+    q=mir(p); d=body(p)-.075-.012*np.sin(p[...,2]*11+q[...,0]*6); d=np.maximum(d,np.where(np.abs(p[...,0])<.62,p[...,2]-5.0-.25*np.clip(np.abs(p[...,0])*1.2-.3,-.2,.1),-9))
+    u=unpose(p); d=np.maximum(d,.5-p[...,2]); d=np.maximum(d,np.where((u[...,0]>.95)&(np.abs(p[...,0])>.9),3.42-u[...,2],-9))
     hw=np.clip((5.0-p[...,2])/1.8,0,1); top=smax((np.sqrt((p[...,0]/(.50+.24*hw+.012*np.sin(9*np.arctan2(p[...,1],p[...,0]))*hw))**2+((p[...,1]-.08)/(.37+.17*hw))**2)-1)*.4,np.abs(p[...,2]-3.98)-.86,.06); return np.minimum(d,top)
-s=mesh('sleeve',sleeve,(-1.3,-.4,4.2),(1.3,.55,5.2),.014,cloth) if DRESSED else mesh('pj',pjs,(-1.85,-.65,.4),(1.85,.75,5.2),.02,cloth)
+def sweater(p):
+    q=mir(p); u=unpose(p); rib=.011*np.sin(p[...,0]*46)+.008*np.sin(p[...,2]*30)
+    a=np.maximum(arms(u)-.11-rib,3.42-u[...,2]); a=np.maximum(a,-(q[...,0]-.5)); hw=np.clip((5.0-p[...,2])/1.6,0,1); th=np.arctan2(p[...,1],p[...,0])
+    t=smax((np.sqrt((p[...,0]/(.60+.16*hw))**2+((p[...,1]-.08)/(.46+.12*hw))**2)-1)*.42-rib*.7,np.abs(p[...,2]-4.1)-.88,.09)
+    n=np.maximum(np.abs(np.hypot(p[...,0],p[...,1]-.09)-.30)-.07-.008*np.sin(24*th),np.abs(p[...,2]-5.02)-.13); return np.minimum(smin(t,a,.09),n)
+def pants(p): d=body(p)-.085-.014*np.sin(p[...,2]*8+mir(p)[...,0]*7); return np.maximum(np.maximum(d,p[...,2]-3.5),np.maximum(.42-p[...,2],np.abs(p[...,0])-.85))
+if SW:
+    mesh('pj',pants,(-.9,-.65,.38),(.9,.75,3.55),.018,mat('denim',TULLE,.85,Sheen_Weight=.3))
+    mesh('pj',lambda p:np.minimum(np.abs(np.abs(p[...,2]-.5)-.0)-.07,9)*0+np.maximum(np.maximum(body(p)-.115,np.abs(p[...,2]-.52)-.07),np.abs(p[...,0])-.85),(-.9,-.65,.38),(.9,.75,.65),.018,mat('cuffs','#dfe6ee' if DRESS=='sw0' else '#5c7a40',.9))
+s=mesh('sleeve',sleeve,(-1.35,-.4,4.2),(1.35,.55,5.45),.014,cloth) if DRESSED else mesh('pj',sweater if SW else pjs,(-2.5,-.65,.4),(2.5,.75,6.6),.02,cloth)
 V=np.array([v.co for v in s.data.vertices]); l=s.data.uv_layers.new(name='UV'); ix=np.array([k.vertex_index for k in s.data.loops]); l.data.foreach_set('uv',(np.c_[V[ix,0]*1.1+V[ix,1]*.8,V[ix,2]*1.1]).astype(np.float32).ravel())
 def bow(c,s,rot=0):
     def f(p):
@@ -252,7 +270,7 @@ def ringt(name,c,rx,ry,z,r,mt,wave=0,n=200):
     cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; sp=cu.splines.new('POLY'); sp.points.add(n-1); sp.use_cyclic_u=True
     for i in range(n): a=i/n*2*math.pi; sp.points[i].co=(rx*math.cos(a),c+ry*math.sin(a),z+wave*math.sin(a)+.0,1)
     ob=bpy.data.objects.new(name,cu); cu.materials.append(mt); col.objects.link(ob)
-ringt('collar',.08,.44,.36,5.02,.034,trim)
+if not SW: ringt('collar',.08,.44,.36,5.02,.034,trim)
 
 for o in col.objects:
     if o.name.split('.')[0] in ('body','sock','shoe','sole','bodice','skirt','hem','tulle','sash','sleeve','bow','collar','pj'): o.scale=(.88,.88,.9)
@@ -372,7 +390,7 @@ if WANT('hair','close'): poly('scalp',D*np.array([.93,.97,.92])*1.004+[0,.12,.2]
 G=[];R=[]; hf=lambda x,z:front(x,z,lambda p:smin(base(p),sph(mir(p),EC,ER+.034),.045))
 edge=lambda u:(EX+EW*u, EZ+.02*u+EU*(1-abs(u)**2.3)+.004)
 for s in (-1,1):
-    t=np.linspace(0,1,24); X=.17+.40*t; Z=.315+.085*np.sin(t*2.5)-.035*t; G.append(np.c_[s*X,hf(X,Z)-.008,Z]+H); R.append(.030*np.sin(np.pi*np.clip(t*.86+.1,0,1))**.7)
+    t=np.linspace(0,1,24); X=.17+.40*t; Z=.315+.085*np.sin(t*2.5)-.035*t; Z=Z-.115*(1-t)**1.2+.03*t if EXPR=='pout' else Z; G.append(np.c_[s*X,hf(X,Z)-.008,Z]+H); R.append(.030*np.sin(np.pi*np.clip(t*.86+.1,0,1))**.7)
     if EXPR=='sleep':
         ez=lambda u:EZ-.10+.09*u*u
         u=np.linspace(-.9,.9,40); X=EX+EW*u; G.append(np.c_[s*X,hf(X,ez(u))-.006,ez(u)]+H); R.append(.017*np.minimum(1,(1-np.abs(u))*6+.2))
@@ -383,7 +401,7 @@ for s in (-1,1):
     for u,l in ((.5,.10),(.74,.12),(.93,.115)):
         x,z=edge(u); y=float(hf(x,z)); t=np.linspace(0,1,12); G.append(np.c_[s*(x+l*(.95*t)),y-l*.45*t,z+l*(.15*t+.65*t**2)]+H); R.append(.014*(1-t)**.7)
 if not OPEN:
-    X=np.linspace(-.13,.13,30); Z=MZ-.03+2.2*X*X; G.append(np.c_[X,front(X,Z)-.004,Z]+H); R.append(.011*np.minimum(1,(1-np.abs(X)/.13)*5+.25))
+    X=np.linspace(-.13,.13,30); Z=MZ-.0-4.2*X*X if EXPR=='pout' else MZ-.03+2.2*X*X; G.append(np.c_[X,front(X,Z)-.004,Z]+H); R.append(.011*np.minimum(1,(1-np.abs(X)/.13)*5+.25))
 strands('brow',G,R,mat('brow','#2c1810',.6))
 # green flower headband
 green=mat('green','#17a35a',.5,Sheen_Weight=.5); lime=mat('lime','#3ccf86',.55,Sheen_Weight=.5,Subsurface_Weight=.1)

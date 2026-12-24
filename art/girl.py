@@ -1,7 +1,7 @@
 """Models and renders the game's character in Blender (bpy).
 usage: python girl.py OUT.png [full|face] [height_px] [samples] [--hair=curls|two|side|beads|crown]
   --layer=body|face|hair|shoe|flair|extra|close renders one transparent game layer
-  --dress=0..7|pj|sw0|sw1 --expr=smile|sleep|chew|teeth|pout --pose=rest|a|c --shoe=0..5 --flair=0..5 --extra=0..3 --fit=curls|slick"""
+  --dress=0..7|pj|sw0|sw1|ng0..ng4 (nightgowns)|ng5 (bathrobe) --expr=smile|sleep|chew|teeth|pout --pose=rest|a|c --shoe=0..7 --flair=0..5 --extra=0..3 --fit=curls|slick"""
 import bpy, sys, math, numpy as np
 from mathutils import Vector
 from skimage.measure import marching_cubes
@@ -170,10 +170,14 @@ def closed(p,top): q=mir(p); d=smin(ell(q,(.37,-.25,.2),(.25,.37,.23)),ell(q,(.3
 def feet(name,f,mt,h=.012,top=.7): mesh(name,f,(-.75,-.75,.0),(.75,.55,top),h,mt)
 def heart3(p,c,r): q=(p-np.array(c))/r*1.15; x,y,z=q[...,0],q[...,1]*1.6,q[...,2]; return ((x*x+2.25*y*y+z*z-1)**3-x*x*z**3-.1125*y*y*z**3)
 if WANT('shoe'):
-    if SHOE==5:
-        fur=mat('fur','#fff6f8',.95,Sheen_Weight=1.); pk=mat('pk','#ff9dbb',.6); bk=mat('bk','#3a1a28',.3)
-        feet('shoe',lambda p:np.minimum(closed(p,.42),np.minimum(ell(mir(p)-[.37,-.3,.55],(-.09,0,0),(.055,.045,.17)),ell(mir(p)-[.37,-.3,.55],(.09,0,0),(.055,.045,.17)))),fur,top=.8)
-        feet('shoe',lambda p:ell(mir(p),(.37,-.62,.26),(.035,.03,.028)),pk); feet('shoe',lambda p:np.minimum(sph(mir(p),(.28,-.575,.32),.026),sph(mir(p),(.46,-.575,.32),.026)),bk)
+    if SHOE in(5,6,7):
+        fur=mat('fur',{5:'#fff6f8',6:'#a97be0',7:'#ff8bad'}[SHOE],.95,Sheen_Weight=1.); pk=mat('pk','#ff9dbb',.6); bk=mat('bk','#3a1a28',.3)
+        ears={5:lambda p:np.minimum(ell(mir(p)-[.37,-.3,.55],(-.09,0,0),(.055,.045,.17)),ell(mir(p)-[.37,-.3,.55],(.09,0,0),(.055,.045,.17))),
+              6:lambda p:np.minimum(cap(mir(p),(.25,-.33,.38),(.22,-.33,.55),.075,.012),cap(mir(p),(.49,-.33,.38),(.52,-.33,.55),.075,.012)),
+              7:lambda p:np.maximum(np.abs(np.hypot(mir(p)[...,0]-.36,p[...,1]-.12)-.215)-.035,np.abs(p[...,2]-.44)-.05)}[SHOE]
+        feet('shoe',lambda p:np.minimum(closed(p,.42),ears(p)),fur,top=.8)
+        if SHOE==7: feet('shoe',lambda p:heart3(mir(p),(.37,-.5,.38),.13),mat('hs','#e0214f',.3,Coat_Weight=.6),.007)
+        if SHOE<7: feet('shoe',lambda p:ell(mir(p),(.37,-.62,.26),(.035,.03,.028)),pk); feet('shoe',lambda p:np.minimum(sph(mir(p),(.28,-.575,.32),.026),sph(mir(p),(.46,-.575,.32),.026)),bk)
     elif SHOE==2:
         feet('shoe',lambda p:closed(p,1.0),mat('boot','#8b5fd0',.3,Coat_Weight=.7),top=1.05); feet('shoe',lambda p:np.maximum(np.abs(np.hypot(mir(p)[...,0]-.36,p[...,1]-.12)-.215)-.03,np.abs(p[...,2]-.98)-.045),mat('cuff','#ffc93c',.5),top=1.1)
         fm=mat('fm','#ffd9e6',.5); feet('shoe',lambda p:np.minimum.reduce([ell(mir(p),(.36+.075*math.cos(k*1.2566+1.57),-.135,.62+.075*math.sin(k*1.2566+1.57)),(.05,.03,.05)) for k in range(5)]),fm,.008,.8); feet('shoe',lambda p:ell(mir(p),(.36,-.16,.62),(.035,.025,.035)),mat('fy','#ffc93c',.4),.008,.8)
@@ -187,8 +191,9 @@ if WANT('shoe'):
 gold=mat('gold','#ffc93c',.25,Metallic=.9)
 
 # ---------- dress ----------
-DR=[('#fbd7e3','#e0366f','#fff4f7'),('#ffffff','#e0214f','#ff9dbb'),('#bfe6f7','#7a4fc7','#ffffff'),('#ff9dbb','#2f9e57','#ffffff'),('#fff1ae','#ff7a59','#7fd0ee'),('#e8304a','#2b1a24','#2b1a24'),('#ffd45c','#ffffff','#ffffff'),('#dcc3f5','#8b5fd0','#ffffff'),('#cfb0ea','#8a62ad','#ffffff'),('#4f86c6','#2f5d96','#3f5f8f'),('#e58a3c','#b5601f','#6f8f4f')]
-SW=DRESS[:2]=='sw'; DI=8 if DRESS=='pj' else 9+int(DRESS[2]) if SW else int(DRESS); BASE,TRIM,TULLE=DR[DI]
+DR=[('#fbd7e3','#e0366f','#fff4f7'),('#ffffff','#e0214f','#ff9dbb'),('#bfe6f7','#7a4fc7','#ffffff'),('#ff9dbb','#2f9e57','#ffffff'),('#fff1ae','#ff7a59','#7fd0ee'),('#e8304a','#2b1a24','#2b1a24'),('#ffd45c','#ffffff','#ffffff'),('#dcc3f5','#8b5fd0','#ffffff'),('#cfb0ea','#8a62ad','#ffffff'),('#4f86c6','#2f5d96','#3f5f8f'),('#e58a3c','#b5601f','#6f8f4f'),
+('#a48be8','#5b3fb8','#ffffff'),('#ffafc9','#e0366f','#ffffff'),('#98e6cb','#2fa58a','#ffffff'),('#ffe487','#ff7a59','#ffffff'),('#8fc6f7','#3f78d0','#ffffff'),('#fff1f5','#ff7fa5','#ffc9da')]
+SW=DRESS[:2]=='sw'; NG=DRESS[:2]=='ng'; DI=8 if DRESS=='pj' else 9+int(DRESS[2]) if SW else 11+int(DRESS[2]) if NG else int(DRESS); BASE,TRIM,TULLE=DR[DI]
 def fabric():
     S=1024; im=Image.new('RGB',(S,S),BASE); d=ImageDraw.Draw(im)
     def poly2(P,c,x,y):
@@ -219,6 +224,16 @@ def fabric():
             if DI==4: st(x,y,64,['#ff7a59','#3aaedb','#a97be0','#ff5c8d'][(i+j)%4]); st(x2,y2,22,'#ffffff')
             if DI==5: el(x,y,46,46,'#2b1a24'); el(x2,y2,18,18,'#2b1a24')
             if DI==6: fl(x,y,66,'#ffffff','#ff9b21'); el(x2,y2,9,9,'#ffffff')
+            if DI==11:
+                if k: el(x,y,62,62,'#ffe27a'); el(x+28,y-14,50,50,BASE)
+                else: st(x,y,58,'#ffffff')
+                st(x2,y2,20,'#ffd84d')
+            if DI==12: ht(x,y,60,['#e0214f','#ffffff'][k]); el(x2,y2,9,9,'#ffffff')
+            if DI==13: bf(x,y,84,['#a97be0','#ff7fb8'][k],['#ff8bc0','#ffc93c'][k]); el(x2,y2,9,9,'#ffffff')
+            if DI==14: fl(x,y,62,['#ff8bad','#a97be0'][k],'#fff3b0'); fl(x2,y2,22,'#ffffff','#ff9b21')
+            if DI==15:
+                for a,b,q in ((-34,8,30),(0,-8,40),(36,10,28),(0,16,34)): el(x+a,y+b,q,q*.8,'#ffffff')
+                st(x2,y2,20,'#ffd84d')
             if DI in(7,8): bw(x,y,58,'#8b5fd0' if k or DI==8 else '#ffffff','#6a3fb0' if k or DI==8 else '#c9a4ee')
     f=OUT+'.fabric.png'; im.save(f); g=bpy.data.images.load(f); g.pack(); import os; os.remove(f); return g
 cloth=mat('cloth',rough=.75,img=fabric(),Sheen_Weight=.35,Subsurface_Weight=.05)
@@ -235,7 +250,12 @@ def lathe(name,prof,mt,folds,amp,n=720,phase=0,thick=.018,rep=(9,3)):
             a=(j+1)%n; F.append([i*n+j,(i+1)*n+j,(i+1)*n+a,i*n+a]); u0,u1=j/n*rep[0],(j+1)/n*rep[0]; v0,v1=-t[i]*rep[1],-t[i+1]*rep[1]; U+=[(u0,v0),(u0,v1),(u1,v1),(u1,v0)]
     o=poly(name,V,F,mt,uv=U); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=thick; return o
 DRESSED=DRESS!='pj' and not SW
-if DRESSED:
+if NG:
+    lathe('bodice',[(5.02,.44,.36,0),(4.9,.64,.44,0),(4.62,.68,.50,.1),(4.44,.70,.52,.2)],cloth,14,.05,rep=(4,.4),thick=.03)
+    lathe('skirt',[(4.5,.69,.51,.2),(4.3,.76,.58,.6),(3.6,.93,.77,.9),(2.6,1.13,.98,1),(1.32,1.34,1.2,1.2)],cloth,11,.045,rep=(4,1.7))
+    lathe('hem',[(1.42,1.31,1.17,1.2),(1.2,1.38,1.24,1.7),(1.04,1.43,1.29,2)],white,33,.03)
+    lathe('sash',[(4.56,.70,.52,.1),(4.48,.715,.535,.1),(4.40,.73,.55,.1)],trim,9,.02,thick=.03)
+elif DRESSED:
     lathe('bodice',[(5.02,.44,.36,0),(4.9,.64,.44,0),(4.5,.66,.48,.1),(4.1,.58,.44,.12),(3.86,.54,.42,.1)],cloth,14,.05,rep=(4,1.1),thick=.03)
     lathe('skirt',[(3.9,.54,.42,.2),(3.68,.80,.66,.6),(3.1,1.13,.98,1),(2.4,1.36,1.22,1.2),(2.08,1.44,1.30,1.3)],cloth,13,.05,rep=(6,1.7))
     lathe('hem',[(2.14,1.42,1.28,1.3),(2.02,1.47,1.33,1.6),(1.93,1.51,1.37,1.9)],trim,39,.022)
@@ -265,7 +285,8 @@ def bow(c,s,rot=0):
         q=(p-np.array(c))/s; r=mir(q); d=smax(ell(r,(.5,0,.05),(.44,.13,.29)),-ell(r,(.6,-.12,.05),(.25,.12,.13)),.05); 
         return np.minimum(np.minimum(d,ell(q,(0,-.05,0),(.12,.15,.15))),np.maximum(np.abs(q[...,1]-.03+.05*np.sin(r[...,0]*9))-.025,np.maximum(np.abs(r[...,0]+.45*q[...,2]-.04)-.11,np.maximum(q[...,2],-.75-q[...,2]))))*s
     return f
-if DRESSED: mesh('bow',bow((0,-.54,3.9),.66),(-.75,-.85,3.3),(.75,-.4,4.25),.011,trim)
+if NG: mesh('bow',bow((0,-.60,4.47),.42),(-.5,-.85,4.1),(.5,-.45,4.75),.009,trim)
+elif DRESSED: mesh('bow',bow((0,-.54,3.9),.66),(-.75,-.85,3.3),(.75,-.4,4.25),.011,trim)
 def ringt(name,c,rx,ry,z,r,mt,wave=0,n=200):
     cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; sp=cu.splines.new('POLY'); sp.points.add(n-1); sp.use_cyclic_u=True
     for i in range(n): a=i/n*2*math.pi; sp.points[i].co=(rx*math.cos(a),c+ry*math.sin(a),z+wave*math.sin(a)+.0,1)
